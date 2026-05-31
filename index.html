@@ -1,0 +1,2516 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>NVDA Wheel MVP</title>
+  <style>
+    :root {
+      --bg: #f5f7fa;
+      --surface: #ffffff;
+      --surface-2: #eef2f6;
+      --ink: #182230;
+      --muted: #667085;
+      --border: #d8dee8;
+      --blue: #1f5fbf;
+      --teal: #0f766e;
+      --green: #137333;
+      --amber: #a15c07;
+      --red: #b42318;
+      --violet: #6941c6;
+      --shadow: 0 12px 32px rgba(16, 24, 40, 0.08);
+      --radius: 8px;
+      font-family: Inter, ui-sans-serif, system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
+    }
+
+    * {
+      box-sizing: border-box;
+    }
+
+    body {
+      margin: 0;
+      color: var(--ink);
+      background: var(--bg);
+      min-height: 100vh;
+    }
+
+    button,
+    input,
+    select,
+    textarea {
+      font: inherit;
+    }
+
+    button {
+      border: 0;
+      cursor: pointer;
+    }
+
+    .app-shell {
+      display: grid;
+      grid-template-columns: 232px 1fr;
+      min-height: 100vh;
+    }
+
+    .sidebar {
+      background: #111827;
+      color: #f8fafc;
+      padding: 18px 14px;
+      display: flex;
+      flex-direction: column;
+      gap: 18px;
+      position: sticky;
+      top: 0;
+      height: 100vh;
+    }
+
+    .brand {
+      display: grid;
+      grid-template-columns: 36px 1fr;
+      gap: 10px;
+      align-items: center;
+      padding: 4px 6px 12px;
+      border-bottom: 1px solid rgba(255, 255, 255, 0.14);
+    }
+
+    .brand-mark {
+      width: 36px;
+      height: 36px;
+      display: grid;
+      place-items: center;
+      border-radius: var(--radius);
+      background: #f8fafc;
+      color: #111827;
+      font-weight: 800;
+      letter-spacing: 0;
+    }
+
+    .brand-title {
+      font-weight: 760;
+      line-height: 1.1;
+    }
+
+    .brand-subtitle {
+      color: #b7c0cc;
+      font-size: 12px;
+      margin-top: 3px;
+    }
+
+    .nav {
+      display: flex;
+      flex-direction: column;
+      gap: 6px;
+    }
+
+    .nav-button {
+      height: 42px;
+      border-radius: var(--radius);
+      display: flex;
+      gap: 10px;
+      align-items: center;
+      padding: 0 12px;
+      color: #d5dce7;
+      background: transparent;
+      text-align: left;
+    }
+
+    .nav-button:hover,
+    .nav-button.active {
+      background: #263244;
+      color: #ffffff;
+    }
+
+    .nav-icon {
+      width: 20px;
+      text-align: center;
+      font-weight: 800;
+    }
+
+    .sidebar-foot {
+      margin-top: auto;
+      color: #aab4c2;
+      font-size: 12px;
+      line-height: 1.5;
+      padding: 0 8px;
+    }
+
+    .main {
+      min-width: 0;
+      display: flex;
+      flex-direction: column;
+    }
+
+    .topbar {
+      height: 72px;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 16px;
+      padding: 0 24px;
+      border-bottom: 1px solid var(--border);
+      background: rgba(255, 255, 255, 0.9);
+      backdrop-filter: blur(14px);
+      position: sticky;
+      top: 0;
+      z-index: 5;
+    }
+
+    .page-kicker {
+      color: var(--muted);
+      font-size: 12px;
+      text-transform: uppercase;
+      letter-spacing: 0.08em;
+      margin-bottom: 3px;
+    }
+
+    .page-title {
+      margin: 0;
+      font-size: 22px;
+      line-height: 1.2;
+      letter-spacing: 0;
+    }
+
+    .toolbar {
+      display: flex;
+      gap: 8px;
+      align-items: center;
+      flex-wrap: wrap;
+      justify-content: flex-end;
+    }
+
+    .button {
+      min-height: 36px;
+      border-radius: var(--radius);
+      display: inline-flex;
+      align-items: center;
+      gap: 8px;
+      padding: 0 12px;
+      background: var(--surface);
+      border: 1px solid var(--border);
+      color: var(--ink);
+      font-weight: 650;
+      white-space: nowrap;
+    }
+
+    .button:hover {
+      border-color: #a8b3c4;
+      background: #fbfcfe;
+    }
+
+    .button.primary {
+      background: #1f5fbf;
+      color: #ffffff;
+      border-color: #1f5fbf;
+    }
+
+    .button.danger {
+      color: var(--red);
+    }
+
+    .icon-button {
+      width: 36px;
+      height: 36px;
+      border-radius: var(--radius);
+      display: inline-grid;
+      place-items: center;
+      background: var(--surface);
+      border: 1px solid var(--border);
+      color: var(--ink);
+      font-weight: 800;
+    }
+
+    .content {
+      padding: 24px;
+      display: grid;
+      gap: 20px;
+    }
+
+    .grid {
+      display: grid;
+      gap: 14px;
+    }
+
+    .grid.cols-2 {
+      grid-template-columns: repeat(2, minmax(0, 1fr));
+    }
+
+    .grid.cols-3 {
+      grid-template-columns: repeat(3, minmax(0, 1fr));
+    }
+
+    .grid.cols-4 {
+      grid-template-columns: repeat(4, minmax(0, 1fr));
+    }
+
+    .kpi-card,
+    .panel,
+    .cycle-card,
+    .notice {
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: var(--radius);
+      box-shadow: 0 1px 2px rgba(16, 24, 40, 0.03);
+    }
+
+    .kpi-card {
+      padding: 14px;
+      min-height: 112px;
+      display: grid;
+      align-content: space-between;
+      gap: 10px;
+    }
+
+    .kpi-label {
+      color: var(--muted);
+      font-size: 13px;
+      line-height: 1.3;
+    }
+
+    .kpi-value {
+      font-size: 25px;
+      font-weight: 780;
+      line-height: 1.08;
+      letter-spacing: 0;
+      overflow-wrap: anywhere;
+    }
+
+    .kpi-meta {
+      font-size: 12px;
+      color: var(--muted);
+    }
+
+    .panel {
+      min-width: 0;
+    }
+
+    .panel-head {
+      min-height: 54px;
+      padding: 14px 16px;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 12px;
+      border-bottom: 1px solid var(--border);
+    }
+
+    .panel-title {
+      margin: 0;
+      font-size: 15px;
+      letter-spacing: 0;
+    }
+
+    .panel-body {
+      padding: 16px;
+    }
+
+    .table-wrap {
+      overflow: auto;
+    }
+
+    table {
+      width: 100%;
+      border-collapse: collapse;
+      min-width: 760px;
+      font-size: 13px;
+    }
+
+    th,
+    td {
+      padding: 11px 10px;
+      text-align: left;
+      border-bottom: 1px solid var(--border);
+      vertical-align: middle;
+      white-space: nowrap;
+    }
+
+    th {
+      color: var(--muted);
+      font-weight: 720;
+      background: #f8fafc;
+      position: sticky;
+      top: 0;
+      z-index: 1;
+    }
+
+    tr:last-child td {
+      border-bottom: 0;
+    }
+
+    .row-actions {
+      display: flex;
+      gap: 6px;
+      align-items: center;
+    }
+
+    .status {
+      display: inline-flex;
+      min-height: 24px;
+      align-items: center;
+      padding: 0 8px;
+      border-radius: 999px;
+      font-size: 12px;
+      font-weight: 700;
+      border: 1px solid transparent;
+      white-space: nowrap;
+    }
+
+    .status.blue {
+      background: #e7f0ff;
+      color: #194e9d;
+      border-color: #c9dcff;
+    }
+
+    .status.teal {
+      background: #e3f6f3;
+      color: #0b655f;
+      border-color: #b8e5de;
+    }
+
+    .status.green {
+      background: #e8f5e9;
+      color: #116130;
+      border-color: #bee5c8;
+    }
+
+    .status.amber {
+      background: #fff4df;
+      color: #8a4b00;
+      border-color: #ffdca8;
+    }
+
+    .status.red {
+      background: #fff0ee;
+      color: #a32017;
+      border-color: #ffd0cb;
+    }
+
+    .status.gray {
+      background: #eef2f6;
+      color: #475467;
+      border-color: #d9e1ea;
+    }
+
+    .notice-list {
+      display: grid;
+      gap: 10px;
+    }
+
+    .notice {
+      padding: 12px;
+      display: grid;
+      grid-template-columns: 8px 1fr auto;
+      gap: 12px;
+      align-items: center;
+    }
+
+    .notice-bar {
+      width: 8px;
+      height: 42px;
+      border-radius: 999px;
+      background: var(--blue);
+    }
+
+    .notice.warning .notice-bar {
+      background: var(--amber);
+    }
+
+    .notice.critical .notice-bar {
+      background: var(--red);
+    }
+
+    .notice.todo .notice-bar {
+      background: var(--violet);
+    }
+
+    .notice-title {
+      font-weight: 720;
+      margin-bottom: 3px;
+    }
+
+    .notice-body {
+      color: var(--muted);
+      font-size: 13px;
+      line-height: 1.45;
+    }
+
+    .cycle-layout {
+      display: grid;
+      grid-template-columns: minmax(260px, 340px) minmax(0, 1fr);
+      gap: 16px;
+    }
+
+    .cycle-list {
+      display: grid;
+      gap: 10px;
+    }
+
+    .cycle-card {
+      padding: 13px;
+      display: grid;
+      gap: 10px;
+      text-align: left;
+    }
+
+    .cycle-card.active {
+      border-color: #83a8e7;
+      box-shadow: 0 0 0 3px rgba(31, 95, 191, 0.12);
+    }
+
+    .cycle-card-top {
+      display: flex;
+      justify-content: space-between;
+      gap: 12px;
+      align-items: flex-start;
+    }
+
+    .cycle-code {
+      font-weight: 760;
+      font-size: 15px;
+    }
+
+    .cycle-meta {
+      color: var(--muted);
+      font-size: 12px;
+    }
+
+    .mini-stats {
+      display: grid;
+      grid-template-columns: repeat(3, minmax(0, 1fr));
+      gap: 8px;
+    }
+
+    .mini-stat {
+      background: #f8fafc;
+      border: 1px solid var(--border);
+      border-radius: var(--radius);
+      padding: 8px;
+      min-width: 0;
+    }
+
+    .mini-label {
+      color: var(--muted);
+      font-size: 11px;
+      margin-bottom: 4px;
+    }
+
+    .mini-value {
+      font-weight: 760;
+      overflow-wrap: anywhere;
+    }
+
+    .timeline {
+      display: grid;
+      grid-template-columns: repeat(7, minmax(82px, 1fr));
+      gap: 8px;
+      overflow-x: auto;
+      padding-bottom: 4px;
+    }
+
+    .timeline-step {
+      min-height: 58px;
+      padding: 8px;
+      border-radius: var(--radius);
+      border: 1px solid var(--border);
+      background: #f8fafc;
+      color: var(--muted);
+      display: grid;
+      align-content: center;
+      gap: 3px;
+    }
+
+    .timeline-step.done {
+      background: #e8f5e9;
+      border-color: #bee5c8;
+      color: var(--green);
+    }
+
+    .timeline-step.current {
+      background: #e7f0ff;
+      border-color: #b9d0fb;
+      color: #194e9d;
+    }
+
+    .timeline-title {
+      font-size: 12px;
+      font-weight: 760;
+      white-space: nowrap;
+    }
+
+    .timeline-sub {
+      font-size: 11px;
+      white-space: nowrap;
+    }
+
+    .segmented {
+      display: inline-grid;
+      grid-auto-flow: column;
+      gap: 4px;
+      padding: 4px;
+      border: 1px solid var(--border);
+      border-radius: var(--radius);
+      background: #f8fafc;
+    }
+
+    .segmented button {
+      min-height: 30px;
+      padding: 0 10px;
+      border-radius: 6px;
+      background: transparent;
+      color: var(--muted);
+      font-weight: 700;
+    }
+
+    .segmented button.active {
+      background: var(--surface);
+      color: var(--ink);
+      box-shadow: 0 1px 2px rgba(16, 24, 40, 0.08);
+    }
+
+    .chart {
+      display: grid;
+      gap: 10px;
+      min-height: 180px;
+    }
+
+    .bar-row {
+      display: grid;
+      grid-template-columns: 96px 1fr 88px;
+      gap: 10px;
+      align-items: center;
+      font-size: 12px;
+    }
+
+    .bar-track {
+      height: 16px;
+      background: #edf1f6;
+      border-radius: 999px;
+      overflow: hidden;
+    }
+
+    .bar-fill {
+      height: 100%;
+      border-radius: 999px;
+      background: var(--blue);
+      min-width: 2px;
+    }
+
+    .bar-fill.negative {
+      background: var(--red);
+    }
+
+    .bar-value {
+      font-weight: 720;
+      text-align: right;
+      overflow-wrap: anywhere;
+    }
+
+    .empty {
+      min-height: 120px;
+      display: grid;
+      place-items: center;
+      color: var(--muted);
+      text-align: center;
+      border: 1px dashed var(--border);
+      border-radius: var(--radius);
+      background: #fbfcfe;
+      padding: 18px;
+    }
+
+    .drawer {
+      position: fixed;
+      inset: 0 0 0 auto;
+      width: min(520px, 100vw);
+      background: var(--surface);
+      box-shadow: var(--shadow);
+      z-index: 30;
+      transform: translateX(100%);
+      transition: transform 180ms ease;
+      display: flex;
+      flex-direction: column;
+      border-left: 1px solid var(--border);
+    }
+
+    .drawer.open {
+      transform: translateX(0);
+    }
+
+    .drawer-head {
+      min-height: 68px;
+      padding: 16px;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 12px;
+      border-bottom: 1px solid var(--border);
+    }
+
+    .drawer-title {
+      margin: 0;
+      font-size: 18px;
+    }
+
+    .drawer-body {
+      padding: 16px;
+      overflow: auto;
+    }
+
+    .form-grid {
+      display: grid;
+      gap: 12px;
+    }
+
+    .field {
+      display: grid;
+      gap: 6px;
+    }
+
+    label {
+      color: var(--muted);
+      font-size: 12px;
+      font-weight: 720;
+    }
+
+    input,
+    select,
+    textarea {
+      width: 100%;
+      min-height: 38px;
+      border: 1px solid var(--border);
+      border-radius: var(--radius);
+      background: #ffffff;
+      color: var(--ink);
+      padding: 8px 10px;
+      outline: none;
+    }
+
+    textarea {
+      min-height: 116px;
+      resize: vertical;
+      line-height: 1.5;
+    }
+
+    input:focus,
+    select:focus,
+    textarea:focus {
+      border-color: #6ea0ec;
+      box-shadow: 0 0 0 3px rgba(31, 95, 191, 0.12);
+    }
+
+    .field-row {
+      display: grid;
+      grid-template-columns: repeat(2, minmax(0, 1fr));
+      gap: 10px;
+    }
+
+    .form-actions {
+      display: flex;
+      justify-content: flex-end;
+      gap: 8px;
+      padding-top: 8px;
+    }
+
+    .toast {
+      position: fixed;
+      left: 50%;
+      bottom: 20px;
+      transform: translateX(-50%) translateY(20px);
+      background: #111827;
+      color: #ffffff;
+      padding: 10px 14px;
+      border-radius: var(--radius);
+      box-shadow: var(--shadow);
+      opacity: 0;
+      pointer-events: none;
+      transition: opacity 160ms ease, transform 160ms ease;
+      z-index: 50;
+      font-size: 13px;
+    }
+
+    .toast.show {
+      opacity: 1;
+      transform: translateX(-50%) translateY(0);
+    }
+
+    .muted {
+      color: var(--muted);
+    }
+
+    .money-positive {
+      color: var(--green);
+    }
+
+    .money-negative {
+      color: var(--red);
+    }
+
+    @media (max-width: 1120px) {
+      .grid.cols-4 {
+        grid-template-columns: repeat(2, minmax(0, 1fr));
+      }
+
+      .grid.cols-3,
+      .cycle-layout {
+        grid-template-columns: 1fr;
+      }
+    }
+
+    @media (max-width: 760px) {
+      .app-shell {
+        grid-template-columns: 1fr;
+      }
+
+      .sidebar {
+        position: static;
+        height: auto;
+        padding: 12px;
+      }
+
+      .nav {
+        flex-direction: row;
+        overflow-x: auto;
+        padding-bottom: 2px;
+      }
+
+      .nav-button {
+        flex: 0 0 auto;
+      }
+
+      .sidebar-foot {
+        display: none;
+      }
+
+      .topbar {
+        height: auto;
+        min-height: 72px;
+        align-items: flex-start;
+        flex-direction: column;
+        padding: 16px;
+      }
+
+      .toolbar {
+        justify-content: flex-start;
+      }
+
+      .content {
+        padding: 16px;
+      }
+
+      .grid.cols-2,
+      .grid.cols-4 {
+        grid-template-columns: 1fr;
+      }
+
+      .field-row {
+        grid-template-columns: 1fr;
+      }
+
+      .notice {
+        grid-template-columns: 8px 1fr;
+      }
+
+      .notice .button {
+        grid-column: 2;
+        justify-self: start;
+      }
+    }
+  </style>
+</head>
+<body>
+  <div class="app-shell">
+    <aside class="sidebar">
+      <div class="brand">
+        <div class="brand-mark">NW</div>
+        <div>
+          <div class="brand-title">NVDA Wheel</div>
+          <div class="brand-subtitle">MVP Console</div>
+        </div>
+      </div>
+      <nav class="nav" aria-label="主导航">
+        <button class="nav-button active" data-nav="dashboard"><span class="nav-icon">◇</span><span>总览</span></button>
+        <button class="nav-button" data-nav="cycles"><span class="nav-icon">↻</span><span>Cycles</span></button>
+        <button class="nav-button" data-nav="trades"><span class="nav-icon">⇄</span><span>Trades</span></button>
+        <button class="nav-button" data-nav="reviews"><span class="nav-icon">✓</span><span>复盘</span></button>
+      </nav>
+      <div class="sidebar-foot">
+        本地 MVP · 数据保存在浏览器 localStorage · 不构成投资建议
+      </div>
+    </aside>
+
+    <main class="main">
+      <header class="topbar">
+        <div>
+          <div class="page-kicker" id="pageKicker">Dashboard</div>
+          <h1 class="page-title" id="pageTitle">策略运行总览</h1>
+        </div>
+        <div class="toolbar">
+          <button class="button primary" data-open-form="option">+ CSP / CC</button>
+          <button class="button" data-open-form="stock">+ 股票</button>
+          <button class="button" data-open-form="cash">+ 资金</button>
+          <button class="button" data-open-form="jaaa">+ JAAA</button>
+          <button class="button" data-action="load-demo">加载演示数据</button>
+          <button class="icon-button" data-action="export" title="导出 JSON">⇩</button>
+          <button class="icon-button" data-action="reset" title="清空数据">↺</button>
+        </div>
+      </header>
+      <section class="content" id="app"></section>
+    </main>
+  </div>
+
+  <aside class="drawer" id="drawer" aria-hidden="true">
+    <div class="drawer-head">
+      <h2 class="drawer-title" id="drawerTitle">新增记录</h2>
+      <button class="icon-button" data-action="close-drawer" title="关闭">×</button>
+    </div>
+    <div class="drawer-body" id="drawerBody"></div>
+  </aside>
+
+  <div class="toast" id="toast"></div>
+
+  <script>
+    const STORE_KEY = "nvda-wheel-mvp-v2";
+    const DAY = 24 * 60 * 60 * 1000;
+
+    const stageLabels = {
+      PLANNING_CSP: "待卖 CSP",
+      CSP_OPEN: "已卖 CSP",
+      CSP_ASSIGNED: "CSP 指派",
+      HOLDING_STOCK: "持有正股",
+      CC_OPEN: "已卖 CC",
+      CC_ASSIGNED: "CC 行权",
+      MANUAL_STOCK_EXIT: "手动卖出",
+      CLOSED: "已结束",
+      ARCHIVED: "已归档"
+    };
+
+    const stageOrder = [
+      "PLANNING_CSP",
+      "CSP_OPEN",
+      "CSP_ASSIGNED",
+      "HOLDING_STOCK",
+      "CC_OPEN",
+      "CC_ASSIGNED",
+      "CLOSED"
+    ];
+
+    const pageMeta = {
+      dashboard: ["Dashboard", "策略运行总览"],
+      cycles: ["Wheel Cycles", "轮次管理"],
+      trades: ["Trade Ledgers", "交易与资金流水"],
+      reviews: ["Reviews", "收益复盘"]
+    };
+
+    const seedData = {
+      settings: {
+        marginWarning: 15000,
+        cashMin: 2500,
+        deltaTarget: 0.5,
+        deltaTolerance: 0.1,
+        nextNvdaExDividend: "2026-06-12",
+        nextJaaaExDividend: "2026-06-03"
+      },
+      dismissedNotifications: [],
+      activeView: "dashboard",
+      tradeTab: "options",
+      selectedCycleId: "",
+      cycles: [],
+      options: [],
+      stockTrades: [],
+      cashLedger: [],
+      jaaaLedger: [],
+      reviews: []
+    };
+
+    const demoData = {
+      ...structuredClone(seedData),
+      selectedCycleId: "cycle-demo-1",
+      cycles: [
+        {
+          id: "cycle-demo-1",
+          cycleCode: "NVDA-2026-001",
+          symbol: "NVDA",
+          currentStage: "CC_OPEN",
+          status: "ACTIVE",
+          startDate: "2026-05-10",
+          endDate: "",
+          plannedCapital: 95000,
+          targetReturn: 2200,
+          note: "CSP 指派后持有 100 股 NVDA，当前进入 Covered Call 阶段。"
+        },
+        {
+          id: "cycle-demo-2",
+          cycleCode: "NVDA-2026-002",
+          symbol: "NVDA",
+          currentStage: "CSP_OPEN",
+          status: "ACTIVE",
+          startDate: "2026-05-24",
+          endDate: "",
+          plannedCapital: 88000,
+          targetReturn: 1600,
+          note: "新一轮 CSP，delta 接近 0.5，等待到期或平仓。"
+        },
+        {
+          id: "cycle-demo-3",
+          cycleCode: "NVDA-2026-000",
+          symbol: "NVDA",
+          currentStage: "ARCHIVED",
+          status: "ARCHIVED",
+          startDate: "2026-04-12",
+          endDate: "2026-05-03",
+          plannedCapital: 84000,
+          targetReturn: 1800,
+          note: "已结束轮次，用于展示复盘效果。"
+        }
+      ],
+      options: [
+        {
+          id: "opt-demo-1",
+          cycleId: "cycle-demo-1",
+          role: "CSP",
+          type: "PUT",
+          openDate: "2026-05-10",
+          expirationDate: "2026-05-17",
+          strike: 950,
+          delta: 0.51,
+          contracts: 1,
+          premium: 18.5,
+          closeCost: 0,
+          fees: 1.2,
+          status: "ASSIGNED",
+          isAssigned: true,
+          notes: "到期被指派，进入持股阶段。"
+        },
+        {
+          id: "opt-demo-2",
+          cycleId: "cycle-demo-1",
+          role: "CC",
+          type: "CALL",
+          openDate: "2026-05-20",
+          expirationDate: "2026-06-07",
+          strike: 1020,
+          delta: 0.38,
+          contracts: 1,
+          premium: 13.2,
+          closeCost: 0,
+          fees: 1.1,
+          status: "OPEN",
+          isAssigned: false,
+          notes: "覆盖当前 100 股 NVDA。"
+        },
+        {
+          id: "opt-demo-3",
+          cycleId: "cycle-demo-2",
+          role: "CSP",
+          type: "PUT",
+          openDate: "2026-05-24",
+          expirationDate: "2026-06-14",
+          strike: 880,
+          delta: 0.49,
+          contracts: 1,
+          premium: 16.8,
+          closeCost: 0,
+          fees: 1.1,
+          status: "OPEN",
+          isAssigned: false,
+          notes: "演示用 open CSP。"
+        },
+        {
+          id: "opt-demo-4",
+          cycleId: "cycle-demo-3",
+          role: "CSP",
+          type: "PUT",
+          openDate: "2026-04-12",
+          expirationDate: "2026-04-26",
+          strike: 840,
+          delta: 0.48,
+          contracts: 1,
+          premium: 15.4,
+          closeCost: 2.2,
+          fees: 1.1,
+          status: "CLOSED",
+          isAssigned: false,
+          notes: "提前买回，保留收益。"
+        }
+      ],
+      stockTrades: [
+        {
+          id: "stk-demo-1",
+          cycleId: "cycle-demo-1",
+          tradeDate: "2026-05-17",
+          side: "BUY",
+          quantity: 100,
+          price: 950,
+          fees: 1,
+          sourceType: "CSP_ASSIGNMENT",
+          sellReason: "",
+          notes: "CSP 指派买入。"
+        },
+        {
+          id: "stk-demo-2",
+          cycleId: "cycle-demo-3",
+          tradeDate: "2026-05-03",
+          side: "SELL",
+          quantity: 0,
+          price: 0,
+          fees: 0,
+          sourceType: "",
+          sellReason: "MANUAL_EXIT",
+          notes: "该轮未被指派，无股票卖出，仅用于复盘展示。"
+        }
+      ],
+      cashLedger: [
+        {
+          id: "cash-demo-1",
+          cycleId: "cycle-demo-1",
+          entryDate: "2026-05-17",
+          entryType: "MARGIN_BORROW",
+          amount: 15000,
+          cashBalance: 1800,
+          marginLoanBalance: 15000,
+          dailyInterest: 6.2,
+          notes: "指派后使用 IBKR margin。"
+        },
+        {
+          id: "cash-demo-2",
+          cycleId: "",
+          entryDate: "2026-05-31",
+          entryType: "SNAPSHOT",
+          amount: 0,
+          cashBalance: 2100,
+          marginLoanBalance: 14200,
+          dailyInterest: 5.9,
+          notes: "账户资金快照。"
+        },
+        {
+          id: "cash-demo-3",
+          cycleId: "cycle-demo-3",
+          entryDate: "2026-05-03",
+          entryType: "INTEREST_ACCRUAL",
+          amount: 0,
+          cashBalance: 9800,
+          marginLoanBalance: 0,
+          dailyInterest: 0,
+          notes: "已结束轮次无融资余额。"
+        }
+      ],
+      jaaaLedger: [
+        {
+          id: "jaaa-demo-1",
+          cycleId: "",
+          entryDate: "2026-05-12",
+          entryType: "BUY",
+          shares: 400,
+          price: 50.05,
+          amount: 20020,
+          realizedPnl: 0,
+          dividendIncome: 0,
+          reason: "IDLE_CASH",
+          notes: "闲置现金买入 JAAA。"
+        },
+        {
+          id: "jaaa-demo-2",
+          cycleId: "cycle-demo-1",
+          entryDate: "2026-05-18",
+          entryType: "SELL",
+          shares: 100,
+          price: 50.08,
+          amount: 5008,
+          realizedPnl: 3,
+          dividendIncome: 0,
+          reason: "NVDA_ASSIGNMENT_SUPPORT",
+          notes: "配合 NVDA 指派后的现金调度。"
+        },
+        {
+          id: "jaaa-demo-3",
+          cycleId: "",
+          entryDate: "2026-05-29",
+          entryType: "DIVIDEND",
+          shares: 300,
+          price: 50.08,
+          amount: 36,
+          realizedPnl: 0,
+          dividendIncome: 36,
+          reason: "IDLE_CASH",
+          notes: "JAAA 分红演示记录。"
+        }
+      ],
+      reviews: [
+        {
+          id: "review-demo-1",
+          cycleId: "cycle-demo-3",
+          summary: "本轮未进入指派阶段，主要收益来自 CSP 权利金。复盘重点：提前平仓后资金占用时间较短，后续可继续记录 DTE 与 delta 是否符合纪律。",
+          createdAt: "2026-05-03",
+          updatedAt: "2026-05-03"
+        }
+      ]
+    };
+
+    let state = loadState();
+
+    function loadState() {
+      try {
+        const raw = localStorage.getItem(STORE_KEY);
+        if (!raw) return structuredClone(seedData);
+        return { ...structuredClone(seedData), ...JSON.parse(raw) };
+      } catch {
+        return structuredClone(seedData);
+      }
+    }
+
+    function saveState() {
+      localStorage.setItem(STORE_KEY, JSON.stringify(state));
+    }
+
+    function uid(prefix) {
+      return `${prefix}-${Date.now()}-${Math.floor(Math.random() * 1000)}`;
+    }
+
+    function todayISO() {
+      return new Date().toISOString().slice(0, 10);
+    }
+
+    function asNumber(value) {
+      const num = Number(value);
+      return Number.isFinite(num) ? num : 0;
+    }
+
+    function parseDate(value) {
+      if (!value) return null;
+      const date = new Date(`${value}T00:00:00`);
+      return Number.isNaN(date.getTime()) ? null : date;
+    }
+
+    function daysBetween(start, end) {
+      const a = parseDate(start);
+      const b = parseDate(end);
+      if (!a || !b) return 0;
+      return Math.ceil((b - a) / DAY);
+    }
+
+    function daysFromToday(date) {
+      const d = parseDate(date);
+      if (!d) return null;
+      const t = parseDate(todayISO());
+      return Math.ceil((d - t) / DAY);
+    }
+
+    function money(value) {
+      return new Intl.NumberFormat("en-US", {
+        style: "currency",
+        currency: "USD",
+        maximumFractionDigits: 0
+      }).format(asNumber(value));
+    }
+
+    function preciseMoney(value) {
+      return new Intl.NumberFormat("en-US", {
+        style: "currency",
+        currency: "USD",
+        minimumFractionDigits: 2,
+        maximumFractionDigits: 2
+      }).format(asNumber(value));
+    }
+
+    function pct(value) {
+      if (!Number.isFinite(value)) return "0%";
+      return `${(value * 100).toFixed(1)}%`;
+    }
+
+    function escapeHtml(value) {
+      return String(value ?? "")
+        .replaceAll("&", "&amp;")
+        .replaceAll("<", "&lt;")
+        .replaceAll(">", "&gt;")
+        .replaceAll('"', "&quot;")
+        .replaceAll("'", "&#039;");
+    }
+
+    function optionPnl(option) {
+      return asNumber(option.premium) * asNumber(option.contracts) * 100 - asNumber(option.closeCost) - asNumber(option.fees);
+    }
+
+    function optionDte(option) {
+      return daysFromToday(option.expirationDate);
+    }
+
+    function cycleOptions(cycleId) {
+      return state.options.filter((item) => item.cycleId === cycleId);
+    }
+
+    function cycleStocks(cycleId) {
+      return state.stockTrades.filter((item) => item.cycleId === cycleId);
+    }
+
+    function stockPosition(cycleId = null) {
+      const trades = state.stockTrades
+        .filter((trade) => !cycleId || trade.cycleId === cycleId)
+        .slice()
+        .sort((a, b) => String(a.tradeDate).localeCompare(String(b.tradeDate)));
+      let qty = 0;
+      let cost = 0;
+      let realized = 0;
+      for (const trade of trades) {
+        const quantity = asNumber(trade.quantity);
+        const price = asNumber(trade.price);
+        const fees = asNumber(trade.fees);
+        if (trade.side === "BUY") {
+          qty += quantity;
+          cost += quantity * price + fees;
+        } else {
+          const avg = qty > 0 ? cost / qty : 0;
+          const sellQty = Math.min(quantity, qty);
+          realized += sellQty * (price - avg) - fees;
+          qty -= sellQty;
+          cost -= avg * sellQty;
+        }
+      }
+      return {
+        quantity: qty,
+        cost,
+        averageCost: qty > 0 ? cost / qty : 0,
+        realizedPnl: realized,
+        marketValue: qty > 0 ? qty * 1000 : 0,
+        unrealizedPnl: qty > 0 ? qty * (1000 - cost / qty) : 0
+      };
+    }
+
+    function jaaaSummary(cycleId = null) {
+      const rows = state.jaaaLedger
+        .filter((entry) => !cycleId || entry.cycleId === cycleId)
+        .slice()
+        .sort((a, b) => String(a.entryDate).localeCompare(String(b.entryDate)));
+      let shares = 0;
+      let cost = 0;
+      let realized = 0;
+      let dividends = 0;
+      let lastPrice = 50;
+      for (const row of rows) {
+        const rowShares = asNumber(row.shares);
+        const amount = asNumber(row.amount);
+        const price = asNumber(row.price);
+        if (price > 0) lastPrice = price;
+        if (row.entryType === "BUY") {
+          shares += rowShares;
+          cost += amount;
+        }
+        if (row.entryType === "SELL") {
+          const avg = shares > 0 ? cost / shares : 0;
+          const sellShares = Math.min(rowShares, shares);
+          realized += asNumber(row.realizedPnl) || amount - avg * sellShares;
+          shares -= sellShares;
+          cost -= avg * sellShares;
+        }
+        if (row.entryType === "DIVIDEND") {
+          dividends += asNumber(row.dividendIncome) || amount;
+        }
+      }
+      return {
+        shares,
+        cost,
+        realizedPnl: realized,
+        dividendIncome: dividends,
+        marketValue: shares * lastPrice
+      };
+    }
+
+    function latestCash() {
+      const rows = state.cashLedger.slice().sort((a, b) => String(a.entryDate).localeCompare(String(b.entryDate)));
+      const latest = rows.at(-1) || {};
+      return {
+        cashBalance: asNumber(latest.cashBalance),
+        marginLoanBalance: asNumber(latest.marginLoanBalance),
+        netCash: asNumber(latest.cashBalance) - asNumber(latest.marginLoanBalance),
+        latestDate: latest.entryDate || ""
+      };
+    }
+
+    function cycleMetrics(cycleId) {
+      const cycle = state.cycles.find((item) => item.id === cycleId) || {};
+      const options = cycleOptions(cycleId);
+      const optionIncome = options.reduce((sum, item) => sum + optionPnl(item), 0);
+      const stock = stockPosition(cycleId);
+      const jaaa = jaaaSummary(cycleId);
+      const marginCost = state.cashLedger
+        .filter((item) => item.cycleId === cycleId)
+        .reduce((sum, item) => sum + asNumber(item.dailyInterest), 0);
+      const netPnl = optionIncome + stock.realizedPnl + jaaa.realizedPnl + jaaa.dividendIncome - marginCost;
+      const end = cycle.endDate || todayISO();
+      const days = Math.max(1, daysBetween(cycle.startDate, end) + 1);
+      const base = Math.max(1, asNumber(cycle.plannedCapital));
+      const annualized = (netPnl / base) * 365 / days;
+      return { optionIncome, stock, jaaa, marginCost, netPnl, days, annualized };
+    }
+
+    function allMetrics() {
+      const activeCycles = state.cycles.filter((cycle) => cycle.status === "ACTIVE").length;
+      const openOptions = state.options.filter((option) => option.status === "OPEN").length;
+      const stock = stockPosition();
+      const jaaa = jaaaSummary();
+      const cash = latestCash();
+      const currentMonth = todayISO().slice(0, 7);
+      const monthOptionIncome = state.options
+        .filter((item) => String(item.openDate).startsWith(currentMonth))
+        .reduce((sum, item) => sum + optionPnl(item), 0);
+      const monthInterest = state.cashLedger
+        .filter((item) => String(item.entryDate).startsWith(currentMonth))
+        .reduce((sum, item) => sum + asNumber(item.dailyInterest), 0);
+      const cycleNet = state.cycles.reduce((sum, cycle) => sum + cycleMetrics(cycle.id).netPnl, 0);
+      return { activeCycles, openOptions, stock, jaaa, cash, monthOptionIncome, monthInterest, cycleNet };
+    }
+
+    function statusClass(value) {
+      if (["ACTIVE", "OPEN", "CC_OPEN", "CSP_OPEN"].includes(value)) return "blue";
+      if (["HOLDING_STOCK", "CSP_ASSIGNED"].includes(value)) return "teal";
+      if (["CLOSED", "ARCHIVED", "EXPIRED"].includes(value)) return "green";
+      if (["WAITING_REVIEW", "ASSIGNED"].includes(value)) return "amber";
+      if (["CRITICAL"].includes(value)) return "red";
+      return "gray";
+    }
+
+    function generateNotifications() {
+      const notes = [];
+      const dismissed = new Set(state.dismissedNotifications || []);
+      const push = (note) => {
+        if (!dismissed.has(note.key)) notes.push(note);
+      };
+      for (const option of state.options) {
+        if (option.status === "OPEN") {
+          const dte = optionDte(option);
+          if (dte !== null && dte <= 7) {
+            push({
+              key: `dte-${option.id}`,
+              level: dte < 0 ? "critical" : "warning",
+              title: `${option.role} ${dte < 0 ? "已过期" : "即将到期"}`,
+              body: `${option.expirationDate} 到期，${option.contracts} 张，行权价 ${option.strike}。`,
+              due: option.expirationDate
+            });
+          }
+        }
+        if (option.role === "CSP" && option.status === "ASSIGNED") {
+          const hasAssignmentStock = state.stockTrades.some((trade) => trade.cycleId === option.cycleId && trade.sourceType === "CSP_ASSIGNMENT");
+          if (!hasAssignmentStock) {
+            push({
+              key: `assignment-stock-${option.id}`,
+              level: "todo",
+              title: "CSP 指派后缺少股票记录",
+              body: "请补录 NVDA 买入记录，再进入持股和 CC 阶段。",
+              due: todayISO()
+            });
+          }
+        }
+      }
+      for (const cycle of state.cycles) {
+        const pos = stockPosition(cycle.id);
+        const hasOpenCc = state.options.some((option) => option.cycleId === cycle.id && option.role === "CC" && option.status === "OPEN");
+        if (cycle.status === "ACTIVE" && pos.quantity > 0 && !hasOpenCc) {
+          push({
+            key: `holding-no-cc-${cycle.id}`,
+            level: "todo",
+            title: `${cycle.cycleCode} 持有 NVDA 但没有 OPEN CC`,
+            body: "检查是否进入 Covered Call 阶段。",
+            due: todayISO()
+          });
+        }
+        const hasReview = state.reviews.some((review) => review.cycleId === cycle.id && review.summary);
+        if (cycle.status === "WAITING_REVIEW" && !hasReview) {
+          push({
+            key: `review-${cycle.id}`,
+            level: "todo",
+            title: `${cycle.cycleCode} 等待复盘`,
+            body: "本轮已结束，建议补充收益拆解和执行结论。",
+            due: todayISO()
+          });
+        }
+      }
+      const cash = latestCash();
+      const jaaa = jaaaSummary();
+      if (cash.marginLoanBalance > asNumber(state.settings.marginWarning)) {
+        push({
+          key: "margin-warning",
+          level: "critical",
+          title: "IBKR 融资余额超过阈值",
+          body: `当前融资 ${money(cash.marginLoanBalance)}，阈值 ${money(state.settings.marginWarning)}。`,
+          due: todayISO()
+        });
+      }
+      if (cash.cashBalance < asNumber(state.settings.cashMin) && jaaa.marketValue > 0) {
+        push({
+          key: "cash-jaaa",
+          level: "warning",
+          title: "现金偏低且 JAAA 有可动用仓位",
+          body: `现金 ${money(cash.cashBalance)}，JAAA 市值约 ${money(jaaa.marketValue)}。`,
+          due: todayISO()
+        });
+      }
+      const nvdaDivDays = daysFromToday(state.settings.nextNvdaExDividend);
+      if (nvdaDivDays !== null && nvdaDivDays >= 0 && nvdaDivDays <= 7 && stockPosition().quantity > 0) {
+        push({
+          key: "nvda-dividend",
+          level: "warning",
+          title: "NVDA 除息日临近",
+          body: `${state.settings.nextNvdaExDividend} 除息，当前仍持有 NVDA，请检查卖出窗口。`,
+          due: state.settings.nextNvdaExDividend
+        });
+      }
+      return notes.sort((a, b) => {
+        const weight = { critical: 0, warning: 1, todo: 2, info: 3 };
+        return weight[a.level] - weight[b.level] || String(a.due).localeCompare(String(b.due));
+      });
+    }
+
+    function setView(view) {
+      state.activeView = view;
+      saveState();
+      render();
+    }
+
+    function setTradeTab(tab) {
+      state.tradeTab = tab;
+      saveState();
+      render();
+    }
+
+    function toast(message) {
+      const el = document.getElementById("toast");
+      el.textContent = message;
+      el.classList.add("show");
+      setTimeout(() => el.classList.remove("show"), 1800);
+    }
+
+    function render() {
+      const view = state.activeView || "dashboard";
+      const [kicker, title] = pageMeta[view];
+      document.getElementById("pageKicker").textContent = kicker;
+      document.getElementById("pageTitle").textContent = title;
+      document.querySelectorAll("[data-nav]").forEach((button) => {
+        button.classList.toggle("active", button.dataset.nav === view);
+      });
+      const app = document.getElementById("app");
+      if (view === "dashboard") app.innerHTML = renderDashboard();
+      if (view === "cycles") app.innerHTML = renderCycles();
+      if (view === "trades") app.innerHTML = renderTrades();
+      if (view === "reviews") app.innerHTML = renderReviews();
+    }
+
+    function renderDashboard() {
+      const metrics = allMetrics();
+      const notes = generateNotifications();
+      const cycleRows = state.cycles.map((cycle) => {
+        const m = cycleMetrics(cycle.id);
+        return { label: cycle.cycleCode, value: m.netPnl };
+      });
+      return `
+        <div class="grid cols-4">
+          ${kpi("进行中 Cycle", metrics.activeCycles, "按 ACTIVE 状态统计")}
+          ${kpi("未结束期权", metrics.openOptions, "OPEN CSP / CC")}
+          ${kpi("NVDA 持仓", `${metrics.stock.quantity} 股`, `均价 ${preciseMoney(metrics.stock.averageCost)}`)}
+          ${kpi("JAAA 市值", money(metrics.jaaa.marketValue), `${metrics.jaaa.shares.toFixed(2)} 份`)}
+          ${kpi("融资余额", money(metrics.cash.marginLoanBalance), `快照 ${metrics.cash.latestDate || "-"}`, metrics.cash.marginLoanBalance > state.settings.marginWarning ? "money-negative" : "")}
+          ${kpi("净现金", money(metrics.cash.netCash), `现金 ${money(metrics.cash.cashBalance)}`, metrics.cash.netCash < 0 ? "money-negative" : "money-positive")}
+          ${kpi("本月权利金", money(metrics.monthOptionIncome), "按开仓月份统计", "money-positive")}
+          ${kpi("本月融资成本", money(metrics.monthInterest), "按资金流水统计", metrics.monthInterest > 0 ? "money-negative" : "")}
+        </div>
+
+        <div class="grid cols-2">
+          <section class="panel">
+            <div class="panel-head">
+              <h2 class="panel-title">风险与待办</h2>
+              <span class="status ${notes.length ? "amber" : "green"}">${notes.length} 项</span>
+            </div>
+            <div class="panel-body">
+              ${renderNotifications(notes.slice(0, 6))}
+            </div>
+          </section>
+
+          <section class="panel">
+            <div class="panel-head">
+              <h2 class="panel-title">Cycle 净收益对比</h2>
+              <button class="button" data-nav-direct="cycles">查看</button>
+            </div>
+            <div class="panel-body">
+              ${renderBarChart(cycleRows)}
+            </div>
+          </section>
+        </div>
+
+        <section class="panel">
+          <div class="panel-head">
+            <h2 class="panel-title">近期未结束期权</h2>
+            <button class="button" data-open-form="option">+ 期权</button>
+          </div>
+          <div class="table-wrap">
+            ${renderOptionsTable(state.options.filter((option) => option.status === "OPEN").slice(0, 8))}
+          </div>
+        </section>
+      `;
+    }
+
+    function kpi(label, value, meta, valueClass = "") {
+      return `
+        <div class="kpi-card">
+          <div class="kpi-label">${escapeHtml(label)}</div>
+          <div class="kpi-value ${valueClass}">${escapeHtml(value)}</div>
+          <div class="kpi-meta">${escapeHtml(meta)}</div>
+        </div>
+      `;
+    }
+
+    function renderNotifications(notes) {
+      if (!notes.length) return `<div class="empty">暂无待处理提醒</div>`;
+      return `
+        <div class="notice-list">
+          ${notes.map((note) => `
+            <div class="notice ${note.level}">
+              <div class="notice-bar"></div>
+              <div>
+                <div class="notice-title">${escapeHtml(note.title)}</div>
+                <div class="notice-body">${escapeHtml(note.body)}</div>
+              </div>
+              <button class="button" data-dismiss-note="${escapeHtml(note.key)}">完成</button>
+            </div>
+          `).join("")}
+        </div>
+      `;
+    }
+
+    function renderBarChart(rows) {
+      if (!rows.length) return `<div class="empty">暂无可展示数据</div>`;
+      const max = Math.max(1, ...rows.map((row) => Math.abs(row.value)));
+      return `
+        <div class="chart">
+          ${rows.map((row) => {
+            const width = Math.max(4, Math.round(Math.abs(row.value) / max * 100));
+            const negative = row.value < 0;
+            return `
+              <div class="bar-row">
+                <div class="muted">${escapeHtml(row.label)}</div>
+                <div class="bar-track"><div class="bar-fill ${negative ? "negative" : ""}" style="width:${width}%"></div></div>
+                <div class="bar-value ${negative ? "money-negative" : "money-positive"}">${money(row.value)}</div>
+              </div>
+            `;
+          }).join("")}
+        </div>
+      `;
+    }
+
+    function renderCycles() {
+      const selected = state.cycles.find((cycle) => cycle.id === state.selectedCycleId) || state.cycles[0];
+      if (selected && state.selectedCycleId !== selected.id) state.selectedCycleId = selected.id;
+      return `
+        <div class="toolbar">
+          <button class="button primary" data-open-form="cycle">+ Cycle</button>
+          ${selected ? `<button class="button" data-close-cycle="${selected.id}">关闭本轮</button>` : ""}
+        </div>
+        <div class="cycle-layout">
+          <div class="cycle-list">
+            ${state.cycles.map((cycle) => renderCycleCard(cycle, cycle.id === state.selectedCycleId)).join("")}
+          </div>
+          ${selected ? renderCycleDetail(selected) : `<div class="empty">暂无 Cycle</div>`}
+        </div>
+      `;
+    }
+
+    function renderCycleCard(cycle, active) {
+      const m = cycleMetrics(cycle.id);
+      return `
+        <button class="cycle-card ${active ? "active" : ""}" data-select-cycle="${cycle.id}">
+          <div class="cycle-card-top">
+            <div>
+              <div class="cycle-code">${escapeHtml(cycle.cycleCode)}</div>
+              <div class="cycle-meta">${escapeHtml(cycle.startDate)} · ${m.days} 天</div>
+            </div>
+            <span class="status ${statusClass(cycle.currentStage)}">${stageLabels[cycle.currentStage] || cycle.currentStage}</span>
+          </div>
+          <div class="mini-stats">
+            <div class="mini-stat">
+              <div class="mini-label">权利金</div>
+              <div class="mini-value">${money(m.optionIncome)}</div>
+            </div>
+            <div class="mini-stat">
+              <div class="mini-label">融资</div>
+              <div class="mini-value">${money(m.marginCost)}</div>
+            </div>
+            <div class="mini-stat">
+              <div class="mini-label">净收益</div>
+              <div class="mini-value ${m.netPnl < 0 ? "money-negative" : "money-positive"}">${money(m.netPnl)}</div>
+            </div>
+          </div>
+        </button>
+      `;
+    }
+
+    function renderCycleDetail(cycle) {
+      const m = cycleMetrics(cycle.id);
+      const currentIndex = Math.max(0, stageOrder.indexOf(cycle.currentStage));
+      return `
+        <section class="panel">
+          <div class="panel-head">
+            <div>
+              <h2 class="panel-title">${escapeHtml(cycle.cycleCode)}</h2>
+              <div class="muted">${escapeHtml(cycle.note || "")}</div>
+            </div>
+            <span class="status ${statusClass(cycle.status)}">${escapeHtml(cycle.status)}</span>
+          </div>
+          <div class="panel-body grid">
+            <div class="timeline">
+              ${stageOrder.map((stage, index) => `
+                <div class="timeline-step ${index < currentIndex ? "done" : ""} ${index === currentIndex ? "current" : ""}">
+                  <div class="timeline-title">${stageLabels[stage]}</div>
+                  <div class="timeline-sub">${index < currentIndex ? "完成" : index === currentIndex ? "当前" : "待处理"}</div>
+                </div>
+              `).join("")}
+            </div>
+
+            <div class="grid cols-4">
+              ${kpi("本轮净收益", money(m.netPnl), `年化 ${pct(m.annualized)}`, m.netPnl < 0 ? "money-negative" : "money-positive")}
+              ${kpi("权利金", money(m.optionIncome), `${cycleOptions(cycle.id).length} 笔期权`)}
+              ${kpi("股票盈亏", money(m.stock.realizedPnl), `当前 ${m.stock.quantity} 股`)}
+              ${kpi("融资成本", money(m.marginCost), "资金流水累计", m.marginCost > 0 ? "money-negative" : "")}
+            </div>
+
+            <section class="panel">
+              <div class="panel-head">
+                <h3 class="panel-title">关联期权</h3>
+                <button class="button" data-open-form="option">+ 期权</button>
+              </div>
+              <div class="table-wrap">${renderOptionsTable(cycleOptions(cycle.id))}</div>
+            </section>
+
+            <section class="panel">
+              <div class="panel-head">
+                <h3 class="panel-title">关联股票交易</h3>
+                <button class="button" data-open-form="stock">+ 股票</button>
+              </div>
+              <div class="table-wrap">${renderStockTable(cycleStocks(cycle.id))}</div>
+            </section>
+          </div>
+        </section>
+      `;
+    }
+
+    function renderTrades() {
+      const tab = state.tradeTab || "options";
+      return `
+        <div class="panel">
+          <div class="panel-head">
+            <div class="segmented">
+              <button class="${tab === "options" ? "active" : ""}" data-trade-tab="options">期权</button>
+              <button class="${tab === "stocks" ? "active" : ""}" data-trade-tab="stocks">股票</button>
+              <button class="${tab === "cash" ? "active" : ""}" data-trade-tab="cash">资金</button>
+              <button class="${tab === "jaaa" ? "active" : ""}" data-trade-tab="jaaa">JAAA</button>
+            </div>
+            <button class="button primary" data-open-form="${tab === "stocks" ? "stock" : tab === "cash" ? "cash" : tab === "jaaa" ? "jaaa" : "option"}">+ 新增</button>
+          </div>
+          <div class="table-wrap">
+            ${tab === "options" ? renderOptionsTable(state.options) : ""}
+            ${tab === "stocks" ? renderStockTable(state.stockTrades) : ""}
+            ${tab === "cash" ? renderCashTable(state.cashLedger) : ""}
+            ${tab === "jaaa" ? renderJaaaTable(state.jaaaLedger) : ""}
+          </div>
+        </div>
+      `;
+    }
+
+    function renderOptionsTable(rows) {
+      if (!rows.length) return `<div class="empty">暂无期权记录</div>`;
+      return `
+        <table>
+          <thead>
+            <tr>
+              <th>Cycle</th>
+              <th>类型</th>
+              <th>开仓</th>
+              <th>到期</th>
+              <th>DTE</th>
+              <th>行权价</th>
+              <th>Delta</th>
+              <th>张数</th>
+              <th>权利金</th>
+              <th>收益</th>
+              <th>状态</th>
+              <th>操作</th>
+            </tr>
+          </thead>
+          <tbody>
+            ${rows.map((option) => {
+              const cycle = state.cycles.find((item) => item.id === option.cycleId);
+              const dte = optionDte(option);
+              return `
+                <tr>
+                  <td>${escapeHtml(cycle?.cycleCode || "-")}</td>
+                  <td>${escapeHtml(option.role)} ${escapeHtml(option.type)}</td>
+                  <td>${escapeHtml(option.openDate)}</td>
+                  <td>${escapeHtml(option.expirationDate)}</td>
+                  <td>${dte === null ? "-" : dte}</td>
+                  <td>${preciseMoney(option.strike)}</td>
+                  <td>${asNumber(option.delta).toFixed(2)}</td>
+                  <td>${escapeHtml(option.contracts)}</td>
+                  <td>${preciseMoney(asNumber(option.premium) * asNumber(option.contracts) * 100)}</td>
+                  <td class="${optionPnl(option) < 0 ? "money-negative" : "money-positive"}">${preciseMoney(optionPnl(option))}</td>
+                  <td><span class="status ${statusClass(option.status)}">${escapeHtml(option.status)}</span></td>
+                  <td>
+                    <div class="row-actions">
+                      ${option.status === "OPEN" && option.role === "CSP" ? `<button class="button" data-option-assigned="${option.id}">指派</button>` : ""}
+                      ${option.status === "OPEN" && option.role === "CC" ? `<button class="button" data-option-exercised="${option.id}">行权</button>` : ""}
+                      ${option.status === "OPEN" ? `<button class="button" data-option-expired="${option.id}">到期</button>` : ""}
+                    </div>
+                  </td>
+                </tr>
+              `;
+            }).join("")}
+          </tbody>
+        </table>
+      `;
+    }
+
+    function renderStockTable(rows) {
+      if (!rows.length) return `<div class="empty">暂无股票交易</div>`;
+      return `
+        <table>
+          <thead>
+            <tr>
+              <th>Cycle</th>
+              <th>日期</th>
+              <th>方向</th>
+              <th>数量</th>
+              <th>价格</th>
+              <th>金额</th>
+              <th>来源/原因</th>
+              <th>备注</th>
+            </tr>
+          </thead>
+          <tbody>
+            ${rows.map((trade) => {
+              const cycle = state.cycles.find((item) => item.id === trade.cycleId);
+              const gross = asNumber(trade.quantity) * asNumber(trade.price);
+              return `
+                <tr>
+                  <td>${escapeHtml(cycle?.cycleCode || "-")}</td>
+                  <td>${escapeHtml(trade.tradeDate)}</td>
+                  <td><span class="status ${trade.side === "BUY" ? "blue" : "green"}">${escapeHtml(trade.side)}</span></td>
+                  <td>${escapeHtml(trade.quantity)}</td>
+                  <td>${preciseMoney(trade.price)}</td>
+                  <td>${preciseMoney(gross)}</td>
+                  <td>${escapeHtml(trade.side === "BUY" ? trade.sourceType : trade.sellReason)}</td>
+                  <td>${escapeHtml(trade.notes || "")}</td>
+                </tr>
+              `;
+            }).join("")}
+          </tbody>
+        </table>
+      `;
+    }
+
+    function renderCashTable(rows) {
+      if (!rows.length) return `<div class="empty">暂无资金流水</div>`;
+      return `
+        <table>
+          <thead>
+            <tr>
+              <th>Cycle</th>
+              <th>日期</th>
+              <th>类型</th>
+              <th>金额</th>
+              <th>现金余额</th>
+              <th>融资余额</th>
+              <th>当日利息</th>
+              <th>备注</th>
+            </tr>
+          </thead>
+          <tbody>
+            ${rows.map((row) => {
+              const cycle = state.cycles.find((item) => item.id === row.cycleId);
+              return `
+                <tr>
+                  <td>${escapeHtml(cycle?.cycleCode || "-")}</td>
+                  <td>${escapeHtml(row.entryDate)}</td>
+                  <td>${escapeHtml(row.entryType)}</td>
+                  <td>${preciseMoney(row.amount)}</td>
+                  <td>${preciseMoney(row.cashBalance)}</td>
+                  <td>${preciseMoney(row.marginLoanBalance)}</td>
+                  <td class="${asNumber(row.dailyInterest) > 0 ? "money-negative" : ""}">${preciseMoney(row.dailyInterest)}</td>
+                  <td>${escapeHtml(row.notes || "")}</td>
+                </tr>
+              `;
+            }).join("")}
+          </tbody>
+        </table>
+      `;
+    }
+
+    function renderJaaaTable(rows) {
+      if (!rows.length) return `<div class="empty">暂无 JAAA 流水</div>`;
+      return `
+        <table>
+          <thead>
+            <tr>
+              <th>Cycle</th>
+              <th>日期</th>
+              <th>类型</th>
+              <th>份额</th>
+              <th>价格</th>
+              <th>金额</th>
+              <th>收益</th>
+              <th>原因</th>
+            </tr>
+          </thead>
+          <tbody>
+            ${rows.map((row) => {
+              const cycle = state.cycles.find((item) => item.id === row.cycleId);
+              const income = asNumber(row.realizedPnl) + asNumber(row.dividendIncome);
+              return `
+                <tr>
+                  <td>${escapeHtml(cycle?.cycleCode || "-")}</td>
+                  <td>${escapeHtml(row.entryDate)}</td>
+                  <td><span class="status ${row.entryType === "BUY" ? "blue" : row.entryType === "SELL" ? "green" : "teal"}">${escapeHtml(row.entryType)}</span></td>
+                  <td>${asNumber(row.shares).toFixed(2)}</td>
+                  <td>${preciseMoney(row.price)}</td>
+                  <td>${preciseMoney(row.amount)}</td>
+                  <td class="${income < 0 ? "money-negative" : "money-positive"}">${preciseMoney(income)}</td>
+                  <td>${escapeHtml(row.reason || "")}</td>
+                </tr>
+              `;
+            }).join("")}
+          </tbody>
+        </table>
+      `;
+    }
+
+    function renderReviews() {
+      const closed = state.cycles.filter((cycle) => ["WAITING_REVIEW", "CLOSED", "ARCHIVED"].includes(cycle.status));
+      const rows = state.cycles.map((cycle) => {
+        const m = cycleMetrics(cycle.id);
+        const review = state.reviews.find((item) => item.cycleId === cycle.id);
+        return `
+          <section class="panel">
+            <div class="panel-head">
+              <div>
+                <h2 class="panel-title">${escapeHtml(cycle.cycleCode)}</h2>
+                <div class="muted">${stageLabels[cycle.currentStage] || cycle.currentStage} · ${m.days} 天</div>
+              </div>
+              <span class="status ${statusClass(cycle.status)}">${escapeHtml(cycle.status)}</span>
+            </div>
+            <div class="panel-body grid">
+              <div class="grid cols-4">
+                ${kpi("净收益", money(m.netPnl), `年化 ${pct(m.annualized)}`, m.netPnl < 0 ? "money-negative" : "money-positive")}
+                ${kpi("权利金", money(m.optionIncome), "CSP / CC")}
+                ${kpi("股票盈亏", money(m.stock.realizedPnl), `当前 ${m.stock.quantity} 股`)}
+                ${kpi("融资成本", money(m.marginCost), "IBKR margin", m.marginCost > 0 ? "money-negative" : "")}
+              </div>
+              <form class="form-grid" data-review-form="${cycle.id}">
+                <div class="field">
+                  <label>复盘结论</label>
+                  <textarea name="summary">${escapeHtml(review?.summary || "")}</textarea>
+                </div>
+                <div class="form-actions">
+                  <button class="button" type="submit">保存复盘</button>
+                  <button class="button" type="button" data-archive-cycle="${cycle.id}">归档</button>
+                </div>
+              </form>
+            </div>
+          </section>
+        `;
+      }).join("");
+      return `
+        <div class="grid">
+          <section class="panel">
+            <div class="panel-head">
+              <h2 class="panel-title">复盘队列</h2>
+              <span class="status ${closed.length ? "amber" : "gray"}">${closed.length} 个待处理</span>
+            </div>
+            <div class="panel-body">
+              ${closed.length ? renderNotifications(generateNotifications().filter((note) => note.key.startsWith("review-"))) : `<div class="empty">暂无已关闭 cycle</div>`}
+            </div>
+          </section>
+          ${rows}
+        </div>
+      `;
+    }
+
+    function cycleOptionsHtml(includeBlank = true) {
+      const blank = includeBlank ? `<option value="">自动/不关联</option>` : "";
+      return `${blank}${state.cycles.map((cycle) => `<option value="${cycle.id}" ${cycle.id === state.selectedCycleId ? "selected" : ""}>${escapeHtml(cycle.cycleCode)}</option>`).join("")}`;
+    }
+
+    function openDrawer(type) {
+      const drawer = document.getElementById("drawer");
+      const title = document.getElementById("drawerTitle");
+      const body = document.getElementById("drawerBody");
+      const map = {
+        option: ["新增期权交易", formOption()],
+        stock: ["新增股票交易", formStock()],
+        cash: ["新增资金流水", formCash()],
+        jaaa: ["新增 JAAA 流水", formJaaa()],
+        cycle: ["新增 Wheel Cycle", formCycle()]
+      };
+      title.textContent = map[type][0];
+      body.innerHTML = map[type][1];
+      drawer.classList.add("open");
+      drawer.setAttribute("aria-hidden", "false");
+    }
+
+    function closeDrawer() {
+      const drawer = document.getElementById("drawer");
+      drawer.classList.remove("open");
+      drawer.setAttribute("aria-hidden", "true");
+    }
+
+    function formOption() {
+      return `
+        <form class="form-grid" data-form="option">
+          <div class="field">
+            <label>关联 Cycle</label>
+            <select name="cycleId">${cycleOptionsHtml(true)}</select>
+          </div>
+          <div class="field-row">
+            <div class="field">
+              <label>角色</label>
+              <select name="role">
+                <option value="CSP">CSP</option>
+                <option value="CC">CC</option>
+              </select>
+            </div>
+            <div class="field">
+              <label>状态</label>
+              <select name="status">
+                <option value="OPEN">OPEN</option>
+                <option value="CLOSED">CLOSED</option>
+                <option value="ASSIGNED">ASSIGNED</option>
+                <option value="EXPIRED">EXPIRED</option>
+              </select>
+            </div>
+          </div>
+          <div class="field-row">
+            <div class="field">
+              <label>开仓日期</label>
+              <input name="openDate" type="date" value="${todayISO()}" required>
+            </div>
+            <div class="field">
+              <label>到期日期</label>
+              <input name="expirationDate" type="date" required>
+            </div>
+          </div>
+          <div class="field-row">
+            <div class="field">
+              <label>行权价</label>
+              <input name="strike" type="number" step="0.01" min="0" required>
+            </div>
+            <div class="field">
+              <label>Delta</label>
+              <input name="delta" type="number" step="0.01" min="-1" max="1" value="0.50">
+            </div>
+          </div>
+          <div class="field-row">
+            <div class="field">
+              <label>合约张数</label>
+              <input name="contracts" type="number" step="1" min="1" value="1" required>
+            </div>
+            <div class="field">
+              <label>每股权利金</label>
+              <input name="premium" type="number" step="0.01" min="0" required>
+            </div>
+          </div>
+          <div class="field-row">
+            <div class="field">
+              <label>平仓成本</label>
+              <input name="closeCost" type="number" step="0.01" min="0" value="0">
+            </div>
+            <div class="field">
+              <label>手续费</label>
+              <input name="fees" type="number" step="0.01" min="0" value="0">
+            </div>
+          </div>
+          <div class="field">
+            <label>备注</label>
+            <textarea name="notes"></textarea>
+          </div>
+          <div class="form-actions">
+            <button type="button" class="button" data-action="close-drawer">取消</button>
+            <button type="submit" class="button primary">保存</button>
+          </div>
+        </form>
+      `;
+    }
+
+    function formStock() {
+      return `
+        <form class="form-grid" data-form="stock">
+          <div class="field">
+            <label>关联 Cycle</label>
+            <select name="cycleId" required>${cycleOptionsHtml(false)}</select>
+          </div>
+          <div class="field-row">
+            <div class="field">
+              <label>日期</label>
+              <input name="tradeDate" type="date" value="${todayISO()}" required>
+            </div>
+            <div class="field">
+              <label>方向</label>
+              <select name="side">
+                <option value="BUY">BUY</option>
+                <option value="SELL">SELL</option>
+              </select>
+            </div>
+          </div>
+          <div class="field-row">
+            <div class="field">
+              <label>数量</label>
+              <input name="quantity" type="number" step="1" min="1" value="100" required>
+            </div>
+            <div class="field">
+              <label>价格</label>
+              <input name="price" type="number" step="0.01" min="0" required>
+            </div>
+          </div>
+          <div class="field-row">
+            <div class="field">
+              <label>买入来源</label>
+              <select name="sourceType">
+                <option value="CSP_ASSIGNMENT">CSP_ASSIGNMENT</option>
+                <option value="MANUAL_BUY">MANUAL_BUY</option>
+              </select>
+            </div>
+            <div class="field">
+              <label>卖出原因</label>
+              <select name="sellReason">
+                <option value="">-</option>
+                <option value="CC_CALLED_AWAY">CC_CALLED_AWAY</option>
+                <option value="MANUAL_EXIT">MANUAL_EXIT</option>
+                <option value="RISK_CONTROL">RISK_CONTROL</option>
+                <option value="LOAN_REPAYMENT">LOAN_REPAYMENT</option>
+              </select>
+            </div>
+          </div>
+          <div class="field">
+            <label>手续费</label>
+            <input name="fees" type="number" step="0.01" min="0" value="0">
+          </div>
+          <div class="field">
+            <label>备注</label>
+            <textarea name="notes"></textarea>
+          </div>
+          <div class="form-actions">
+            <button type="button" class="button" data-action="close-drawer">取消</button>
+            <button type="submit" class="button primary">保存</button>
+          </div>
+        </form>
+      `;
+    }
+
+    function formCash() {
+      return `
+        <form class="form-grid" data-form="cash">
+          <div class="field">
+            <label>关联 Cycle</label>
+            <select name="cycleId">${cycleOptionsHtml(true)}</select>
+          </div>
+          <div class="field-row">
+            <div class="field">
+              <label>日期</label>
+              <input name="entryDate" type="date" value="${todayISO()}" required>
+            </div>
+            <div class="field">
+              <label>类型</label>
+              <select name="entryType">
+                <option value="SNAPSHOT">SNAPSHOT</option>
+                <option value="MARGIN_BORROW">MARGIN_BORROW</option>
+                <option value="MARGIN_REPAYMENT">MARGIN_REPAYMENT</option>
+                <option value="INTEREST_ACCRUAL">INTEREST_ACCRUAL</option>
+                <option value="CASH_IN">CASH_IN</option>
+                <option value="CASH_OUT">CASH_OUT</option>
+              </select>
+            </div>
+          </div>
+          <div class="field-row">
+            <div class="field">
+              <label>金额</label>
+              <input name="amount" type="number" step="0.01" value="0">
+            </div>
+            <div class="field">
+              <label>当日利息</label>
+              <input name="dailyInterest" type="number" step="0.01" value="0">
+            </div>
+          </div>
+          <div class="field-row">
+            <div class="field">
+              <label>现金余额</label>
+              <input name="cashBalance" type="number" step="0.01" value="${latestCash().cashBalance}">
+            </div>
+            <div class="field">
+              <label>融资余额</label>
+              <input name="marginLoanBalance" type="number" step="0.01" value="${latestCash().marginLoanBalance}">
+            </div>
+          </div>
+          <div class="field">
+            <label>备注</label>
+            <textarea name="notes"></textarea>
+          </div>
+          <div class="form-actions">
+            <button type="button" class="button" data-action="close-drawer">取消</button>
+            <button type="submit" class="button primary">保存</button>
+          </div>
+        </form>
+      `;
+    }
+
+    function formJaaa() {
+      return `
+        <form class="form-grid" data-form="jaaa">
+          <div class="field">
+            <label>关联 Cycle</label>
+            <select name="cycleId">${cycleOptionsHtml(true)}</select>
+          </div>
+          <div class="field-row">
+            <div class="field">
+              <label>日期</label>
+              <input name="entryDate" type="date" value="${todayISO()}" required>
+            </div>
+            <div class="field">
+              <label>类型</label>
+              <select name="entryType">
+                <option value="BUY">BUY</option>
+                <option value="SELL">SELL</option>
+                <option value="DIVIDEND">DIVIDEND</option>
+              </select>
+            </div>
+          </div>
+          <div class="field-row">
+            <div class="field">
+              <label>份额</label>
+              <input name="shares" type="number" step="0.0001" min="0" value="0">
+            </div>
+            <div class="field">
+              <label>价格</label>
+              <input name="price" type="number" step="0.01" min="0" value="50.00">
+            </div>
+          </div>
+          <div class="field-row">
+            <div class="field">
+              <label>金额</label>
+              <input name="amount" type="number" step="0.01" required>
+            </div>
+            <div class="field">
+              <label>收益/分红</label>
+              <input name="income" type="number" step="0.01" value="0">
+            </div>
+          </div>
+          <div class="field">
+            <label>原因</label>
+            <select name="reason">
+              <option value="IDLE_CASH">IDLE_CASH</option>
+              <option value="NVDA_ASSIGNMENT_SUPPORT">NVDA_ASSIGNMENT_SUPPORT</option>
+              <option value="MARGIN_REPAYMENT">MARGIN_REPAYMENT</option>
+              <option value="REBALANCE">REBALANCE</option>
+            </select>
+          </div>
+          <div class="field">
+            <label>备注</label>
+            <textarea name="notes"></textarea>
+          </div>
+          <div class="form-actions">
+            <button type="button" class="button" data-action="close-drawer">取消</button>
+            <button type="submit" class="button primary">保存</button>
+          </div>
+        </form>
+      `;
+    }
+
+    function formCycle() {
+      const next = String(state.cycles.length + 1).padStart(3, "0");
+      return `
+        <form class="form-grid" data-form="cycle">
+          <div class="field">
+            <label>Cycle 编号</label>
+            <input name="cycleCode" value="NVDA-2026-${next}" required>
+          </div>
+          <div class="field-row">
+            <div class="field">
+              <label>开始日期</label>
+              <input name="startDate" type="date" value="${todayISO()}" required>
+            </div>
+            <div class="field">
+              <label>阶段</label>
+              <select name="currentStage">
+                ${Object.entries(stageLabels).map(([value, label]) => `<option value="${value}">${label}</option>`).join("")}
+              </select>
+            </div>
+          </div>
+          <div class="field-row">
+            <div class="field">
+              <label>计划资金</label>
+              <input name="plannedCapital" type="number" step="0.01" min="0" value="0">
+            </div>
+            <div class="field">
+              <label>目标收益</label>
+              <input name="targetReturn" type="number" step="0.01" min="0" value="0">
+            </div>
+          </div>
+          <div class="field">
+            <label>备注</label>
+            <textarea name="note"></textarea>
+          </div>
+          <div class="form-actions">
+            <button type="button" class="button" data-action="close-drawer">取消</button>
+            <button type="submit" class="button primary">保存</button>
+          </div>
+        </form>
+      `;
+    }
+
+    function formValues(form) {
+      return Object.fromEntries(new FormData(form).entries());
+    }
+
+    function createCycleFromOption(option) {
+      const next = String(state.cycles.length + 1).padStart(3, "0");
+      const cycle = {
+        id: uid("cycle"),
+        cycleCode: `NVDA-2026-${next}`,
+        symbol: "NVDA",
+        currentStage: option.role === "CSP" ? "CSP_OPEN" : "CC_OPEN",
+        status: "ACTIVE",
+        startDate: option.openDate,
+        endDate: "",
+        plannedCapital: asNumber(option.strike) * asNumber(option.contracts) * 100,
+        targetReturn: 0,
+        note: "由期权交易自动创建。"
+      };
+      state.cycles.unshift(cycle);
+      state.selectedCycleId = cycle.id;
+      return cycle.id;
+    }
+
+    function handleFormSubmit(event) {
+      const form = event.target;
+      const type = form.dataset.form;
+      if (!type) return;
+      event.preventDefault();
+      const values = formValues(form);
+      if (type === "cycle") {
+        const cycle = {
+          id: uid("cycle"),
+          cycleCode: values.cycleCode,
+          symbol: "NVDA",
+          currentStage: values.currentStage,
+          status: values.currentStage === "CLOSED" ? "WAITING_REVIEW" : "ACTIVE",
+          startDate: values.startDate,
+          endDate: "",
+          plannedCapital: asNumber(values.plannedCapital),
+          targetReturn: asNumber(values.targetReturn),
+          note: values.note
+        };
+        state.cycles.unshift(cycle);
+        state.selectedCycleId = cycle.id;
+      }
+      if (type === "option") {
+        const role = values.role;
+        let cycleId = values.cycleId;
+        if (!cycleId) cycleId = createCycleFromOption(values);
+        const option = {
+          id: uid("opt"),
+          cycleId,
+          role,
+          type: role === "CSP" ? "PUT" : "CALL",
+          openDate: values.openDate,
+          expirationDate: values.expirationDate,
+          strike: asNumber(values.strike),
+          delta: asNumber(values.delta),
+          contracts: asNumber(values.contracts),
+          premium: asNumber(values.premium),
+          closeCost: asNumber(values.closeCost),
+          fees: asNumber(values.fees),
+          status: values.status,
+          isAssigned: values.status === "ASSIGNED",
+          notes: values.notes
+        };
+        state.options.unshift(option);
+        const cycle = state.cycles.find((item) => item.id === cycleId);
+        if (cycle && option.status === "OPEN") cycle.currentStage = role === "CSP" ? "CSP_OPEN" : "CC_OPEN";
+        if (cycle && option.status === "ASSIGNED") cycle.currentStage = "CSP_ASSIGNED";
+      }
+      if (type === "stock") {
+        const trade = {
+          id: uid("stk"),
+          cycleId: values.cycleId,
+          tradeDate: values.tradeDate,
+          side: values.side,
+          quantity: asNumber(values.quantity),
+          price: asNumber(values.price),
+          fees: asNumber(values.fees),
+          sourceType: values.sourceType,
+          sellReason: values.sellReason,
+          notes: values.notes
+        };
+        state.stockTrades.unshift(trade);
+        const cycle = state.cycles.find((item) => item.id === trade.cycleId);
+        if (cycle && trade.side === "BUY") cycle.currentStage = "HOLDING_STOCK";
+        if (cycle && trade.side === "SELL" && stockPosition(cycle.id).quantity <= 0) {
+          cycle.currentStage = "MANUAL_STOCK_EXIT";
+          cycle.status = "WAITING_REVIEW";
+          cycle.endDate = trade.tradeDate;
+        }
+      }
+      if (type === "cash") {
+        state.cashLedger.unshift({
+          id: uid("cash"),
+          cycleId: values.cycleId,
+          entryDate: values.entryDate,
+          entryType: values.entryType,
+          amount: asNumber(values.amount),
+          cashBalance: asNumber(values.cashBalance),
+          marginLoanBalance: asNumber(values.marginLoanBalance),
+          dailyInterest: asNumber(values.dailyInterest),
+          notes: values.notes
+        });
+      }
+      if (type === "jaaa") {
+        state.jaaaLedger.unshift({
+          id: uid("jaaa"),
+          cycleId: values.cycleId,
+          entryDate: values.entryDate,
+          entryType: values.entryType,
+          shares: asNumber(values.shares),
+          price: asNumber(values.price),
+          amount: asNumber(values.amount),
+          realizedPnl: values.entryType === "SELL" ? asNumber(values.income) : 0,
+          dividendIncome: values.entryType === "DIVIDEND" ? asNumber(values.income || values.amount) : 0,
+          reason: values.reason,
+          notes: values.notes
+        });
+      }
+      saveState();
+      closeDrawer();
+      render();
+      toast("已保存");
+    }
+
+    function handleReviewSubmit(event) {
+      const form = event.target;
+      const cycleId = form.dataset.reviewForm;
+      if (!cycleId) return;
+      event.preventDefault();
+      const values = formValues(form);
+      let review = state.reviews.find((item) => item.cycleId === cycleId);
+      if (!review) {
+        review = { id: uid("review"), cycleId, summary: "", createdAt: todayISO() };
+        state.reviews.push(review);
+      }
+      review.summary = values.summary;
+      review.updatedAt = todayISO();
+      saveState();
+      render();
+      toast("复盘已保存");
+    }
+
+    function exportData() {
+      const blob = new Blob([JSON.stringify(state, null, 2)], { type: "application/json" });
+      const url = URL.createObjectURL(blob);
+      const a = document.createElement("a");
+      a.href = url;
+      a.download = `nvda-wheel-mvp-${todayISO()}.json`;
+      a.click();
+      URL.revokeObjectURL(url);
+    }
+
+    document.addEventListener("click", (event) => {
+      const target = event.target.closest("button");
+      if (!target) return;
+      if (target.dataset.nav) setView(target.dataset.nav);
+      if (target.dataset.navDirect) setView(target.dataset.navDirect);
+      if (target.dataset.tradeTab) setTradeTab(target.dataset.tradeTab);
+      if (target.dataset.openForm) openDrawer(target.dataset.openForm);
+      if (target.dataset.action === "close-drawer") closeDrawer();
+      if (target.dataset.selectCycle) {
+        state.selectedCycleId = target.dataset.selectCycle;
+        saveState();
+        render();
+      }
+      if (target.dataset.dismissNote) {
+        state.dismissedNotifications = Array.from(new Set([...(state.dismissedNotifications || []), target.dataset.dismissNote]));
+        saveState();
+        render();
+      }
+      if (target.dataset.optionAssigned) {
+        const option = state.options.find((item) => item.id === target.dataset.optionAssigned);
+        if (option) {
+          option.status = "ASSIGNED";
+          option.isAssigned = true;
+          const cycle = state.cycles.find((item) => item.id === option.cycleId);
+          if (cycle) cycle.currentStage = "CSP_ASSIGNED";
+          saveState();
+          render();
+          toast("已标记 CSP 指派");
+        }
+      }
+      if (target.dataset.optionExpired) {
+        const option = state.options.find((item) => item.id === target.dataset.optionExpired);
+        if (option) {
+          option.status = "EXPIRED";
+          saveState();
+          render();
+          toast("已标记到期");
+        }
+      }
+      if (target.dataset.optionExercised) {
+        const option = state.options.find((item) => item.id === target.dataset.optionExercised);
+        if (option) {
+          option.status = "EXERCISED";
+          const cycle = state.cycles.find((item) => item.id === option.cycleId);
+          if (cycle) {
+            cycle.currentStage = "CC_ASSIGNED";
+            cycle.status = "WAITING_REVIEW";
+            cycle.endDate = todayISO();
+          }
+          saveState();
+          render();
+          toast("已标记 CC 行权");
+        }
+      }
+      if (target.dataset.closeCycle) {
+        const cycle = state.cycles.find((item) => item.id === target.dataset.closeCycle);
+        if (cycle) {
+          cycle.currentStage = "CLOSED";
+          cycle.status = "WAITING_REVIEW";
+          cycle.endDate = todayISO();
+          saveState();
+          render();
+          toast("Cycle 已进入复盘队列");
+        }
+      }
+      if (target.dataset.archiveCycle) {
+        const cycle = state.cycles.find((item) => item.id === target.dataset.archiveCycle);
+        if (cycle) {
+          cycle.currentStage = "ARCHIVED";
+          cycle.status = "ARCHIVED";
+          saveState();
+          render();
+          toast("已归档");
+        }
+      }
+      if (target.dataset.action === "export") exportData();
+      if (target.dataset.action === "load-demo") {
+        if (confirm("这会用演示数据覆盖当前浏览器里的 MVP 数据，确认继续？")) {
+          state = structuredClone(demoData);
+          saveState();
+          render();
+          toast("演示数据已加载");
+        }
+      }
+      if (target.dataset.action === "reset") {
+        if (confirm("这会清空当前浏览器里的 MVP 数据，确认继续？")) {
+          state = structuredClone(seedData);
+          saveState();
+          render();
+          toast("数据已清空");
+        }
+      }
+    });
+
+    document.addEventListener("submit", (event) => {
+      handleFormSubmit(event);
+      handleReviewSubmit(event);
+    });
+
+    render();
+  </script>
+</body>
+</html>

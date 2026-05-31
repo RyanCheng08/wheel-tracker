@@ -1,0 +1,11 @@
+{
+  "name": "nvda-wheel-mvp",
+  "version": "0.1.0",
+  "private": true,
+  "description": "Static MVP for tracking NVDA Wheel cycles, trades, cash, margin, JAAA, reminders, and reviews.",
+  "scripts": {
+    "lint": "node work/validate_mvp.js",
+    "build": "node work/build_mvp.js",
+    "start": "node work/serve_mvp.js"
+  }
+}

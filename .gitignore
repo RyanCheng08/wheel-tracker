@@ -1,0 +1,6 @@
+node_modules/
+.DS_Store
+*.log
+outputs/
+work/build-report.json
+work/static_server.py
